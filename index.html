@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Responsive Blue Calendar Planner with Modal and LocalStorage</title>
+<style>
+  /* Base styles */
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #4a90e2, #357ABD);
+    color: #333;
+    margin: 0;
+    padding: 0 10px 40px;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    align-items: flex-start;
+  }
+
+  .calendar {
+    background: white;
+    max-width: 480px;
+    width: 100%;
+    margin: 20px auto;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    padding: 20px;
+    box-sizing: border-box;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+  .month-year {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #235a9a;
+  }
+  button {
+    background: #235a9a;
+    border: none;
+    color: white;
+    font-size: 1.2rem;
+    padding: 10px 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background: #1a4272;
+  }
+
+  /* Days of the week */
+  .days, #datesGrid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .day-name {
+    font-weight: 600;
+    text-align: center;
+    padding: 10px 0;
+    color: #4a88cc;
+    border-bottom: 2px solid #d0e3fc;
+    user-select: none;
+  }
+
+  /* Dates */
+  .date {
+    padding: 12px 8px;
+    border-radius: 12px;
+    margin: 5px 3px;
+    text-align: center;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    box-sizing: border-box;
+  }
+  .date:hover {
+    background-color: #def0ff;
+    box-shadow: 0 4px 8px rgba(53, 123, 189, 0.3);
+  }
+
+  /* Rounded pill for current day */
+  .today {
+    background: #235a9a;
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 0 8px #6c9cdf;
+  }
+
+  /* Events */
+  .event {
+    background-color: #4285f4;
+    color: white;
+    font-size: 0.75rem;
+    margin-top: 6px;
+    padding: 4px 6px;
+    border-radius: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    user-select: none;
+  }
+  .event:hover {
+    background-color: #3367d6;
+  }
+
+  /* Empty cells */
+  .empty {
+    background: transparent;
+    cursor: default;
+  }
+
+  /* Responsive design */
+  @media (max-width: 480px) {
+    body {
+      padding: 10px 5px 20px;
+    }
+
+    .calendar {
+      max-width: 100%;
+      padding: 15px;
+    }
+
+    .month-year {
+      font-size: 1.5rem;
+    }
+    button {
+      font-size: 1rem;
+      padding: 9px 14px;
+    }
+
+    .date {
+      margin: 3px 2px;
+      padding: 10px 5px;
+      font-size: 0.9rem;
+    }
+
+    .event {
+      font-size: 0.65rem;
+      margin-top: 4px;
+      padding: 2px 5px;
+      border-radius: 12px;
+      padding-bottom: 4px;
+    }
+  }
+
+  /* Modal Styles */
+  .modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right:0;
+    bottom:0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+  }
+  .modal {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 320px;
+    width: 90%;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    text-align: center;
+  }
+  .modal h2 {
+    margin-top: 0;
+    color: #235a9a;
+  }
+  .modal input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 1rem;
+    margin: 14px 0 20px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+  }
+  .modal-buttons {
+    display: flex;
+    justify-content: space-around;
+    gap: 10px;
+  }
+  .modal-buttons button {
+    flex: 1;
+    padding: 10px 0;
+    font-size: 1rem;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  .btn-primary {
+    background-color: #235a9a;
+    color: white;
+  }
+  .btn-primary:hover {
+    background-color: #1a4272;
+  }
+  .btn-danger {
+    background-color: #d9534f;
+    color: white;
+  }
+  .btn-danger:hover {
+    background-color: #b52b27;
+  }
+  .btn-secondary {
+    background-color: #aaa;
+    color: white;
+  }
+  .btn-secondary:hover {
+    background-color: #888;
+  }
+</style>
+</head>
+<body>
+<div class="calendar">
+  <div class="header">
+    <button id="prevMonth" aria-label="Previous Month">&lt;</button>
+    <div class="month-year" id="monthYear"></div>
+    <button id="nextMonth" aria-label="Next Month">&gt;</button>
+  </div>
+  <div class="days" id="daysNames">
+    <div class="day-name">Sun</div>
+    <div class="day-name">Mon</div>
+    <div class="day-name">Tue</div>
+    <div class="day-name">Wed</div>
+    <div class="day-name">Thu</div>
+    <div class="day-name">Fri</div>
+    <div class="day-name">Sat</div>
+  </div>
+  <div class="days" id="datesGrid"></div>
+</div>
+
+<!-- Modal for Add/Edit Event -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Add Event</h2>
+    <input type="text" id="eventInput" placeholder="Event description" />
+    <div class="modal-buttons">
+      <button class="btn-primary" id="saveEventBtn">Save</button>
+      <button class="btn-danger" id="deleteEventBtn" style="display:none;">Delete</button>
+      <button class="btn-secondary" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const monthYearLabel = document.getElementById('monthYear');
+  const datesGrid = document.getElementById('datesGrid');
+  const prevMonthBtn = document.getElementById('prevMonth');
+  const nextMonthBtn = document.getElementById('nextMonth');
+
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const eventInput = document.getElementById('eventInput');
+  const saveEventBtn = document.getElementById('saveEventBtn');
+  const deleteEventBtn = document.getElementById('deleteEventBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+
+  let currentDate = new Date();
+  let events = {}; // { 'YYYY-MM-DD': ['Event1', 'Event2'] }
+  let modalDate = null;
+  let modalEventIndex = null;
+
+  // Load events from local storage
+  function loadEvents() {
+    const saved = localStorage.getItem('calendarEvents');
+    if (saved) {
+      events = JSON.parse(saved);
+    }
+  }
+
+  // Save events to local storage
+  function saveEvents() {
+    localStorage.setItem('calendarEvents', JSON.stringify(events));
+  }
+
+  // Show modal
+  function showModal(date, eventIndex = null) {
+    modalDate = date;
+    modalEventIndex = eventIndex;
+    modalBackdrop.style.display = 'flex';
+    eventInput.focus();
+
+    if (eventIndex !== null) {
+      modalTitle.textContent = 'Edit Event';
+      eventInput.value = events[date][eventIndex];
+      deleteEventBtn.style.display = 'inline-block';
+    } else {
+      modalTitle.textContent = 'Add Event';
+      eventInput.value = '';
+      deleteEventBtn.style.display = 'none';
+    }
+  }
+
+  // Hide modal
+  function hideModal() {
+    modalBackdrop.style.display = 'none';
+    eventInput.value = '';
+    modalDate = null;
+    modalEventIndex = null;
+  }
+
+  // Render calendar
+  function renderCalendar() {
+    datesGrid.innerHTML = '';
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    monthYearLabel.textContent = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+    const firstDay = new Date(year, month, 1);
+    const startingDay = firstDay.getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const todayStr = new Date().toISOString().split('T')[0];
+    console.log(todayStr);
+
+    for(let i = 0; i < startingDay; i++) {
+      const emptyCell = document.createElement('div');
+      emptyCell.classList.add('date', 'empty');
+      datesGrid.appendChild(emptyCell);
+    }
+
+    for(let i = 1; i <= daysInMonth; i++) {
+      const dateCell = document.createElement('div');
+      dateCell.classList.add('date');
+      const dateStr = `${year}-${String(month + 1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+      dateCell.textContent = i;
+
+      if(dateStr === todayStr) {
+        dateCell.classList.add('today');
+      }
+
+      if(events[dateStr]) {
+        events[dateStr].forEach((eventText, index) => {
+          const eventDiv = document.createElement('div');
+          eventDiv.classList.add('event');
+          eventDiv.textContent = eventText;
+          eventDiv.title = eventText;
+          eventDiv.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showModal(dateStr, index);
+          });
+          dateCell.appendChild(eventDiv);
+        });
+      }
+
+      dateCell.addEventListener('click', () => {
+        showModal(dateStr);
+      });
+
+      datesGrid.appendChild(dateCell);
+    }
+  }
+
+  // Modal button listeners
+  saveEventBtn.addEventListener('click', () => {
+    const val = eventInput.value.trim();
+    if (!val) {
+      alert('Event cannot be empty.');
+      return;
+    }
+    if (!events[modalDate]) {
+      events[modalDate] = [];
+    }
+    if (modalEventIndex !== null) {
+      events[modalDate][modalEventIndex] = val;
+    } else {
+      events[modalDate].push(val);
+    }
+    saveEvents();
+    hideModal();
+    renderCalendar();
+  });
+
+  deleteEventBtn.addEventListener('click', () => {
+    if (modalDate !== null && modalEventIndex !== null) {
+      events[modalDate].splice(modalEventIndex, 1);
+      if(events[modalDate].length === 0) {
+        delete events[modalDate];
+      }
+      saveEvents();
+      hideModal();
+      renderCalendar();
+    }
+  });
+
+  cancelBtn.addEventListener('click', hideModal);
+
+  // Close modal on backdrop click
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) {
+      hideModal();
+    }
+  });
+
+  prevMonthBtn.addEventListener('click', () => {
+    currentDate.setMonth(currentDate.getMonth() - 1);
+    renderCalendar();
+  });
+
+  nextMonthBtn.addEventListener('click', () => {
+    currentDate.setMonth(currentDate.getMonth() + 1);
+    renderCalendar();
+  });
+
+  // Initialize
+  loadEvents();
+  renderCalendar();
+</script>
+</body>
+</html>
